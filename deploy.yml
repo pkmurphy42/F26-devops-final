@@ -1,0 +1,48 @@
+---
+- hosts: all
+  become: yes
+
+  vars:
+    docker_users:
+      - paykmurphy
+
+  roles:
+    - geerlingguy.docker
+
+  tasks:
+    - name: docker service running
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: install git
+      ansible.builtin.package:
+        name: git
+        state: present
+
+    - name: clone git repository
+      ansible.builtin.git:
+        repo: https://github.com/pkmurphy42/F26-devops-final.git
+        dest: /opt/app
+        update: yes
+
+    - name: build docker image
+      community.docker.docker_image:
+        name: url-shortener
+        source: build
+        build:
+          path: /opt/app
+        force_source: true
+
+    - name: run container
+      community.docker.docker_container:
+        name: url-shortener
+        image: url-shortener
+        state: started
+        recreate: true
+        restart_policy: always
+        published_ports:
+          - "3000:3000"
+        env:
+          BASE_URL: "http://localhost:3000"
